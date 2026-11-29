@@ -1,0 +1,74 @@
+# Educational demo: DHCP (DORA) + NAT (MASQUERADE) on Docker Desktop
+#
+# Topology:
+#   lan_net -> 192.168.100.0/24   "private LAN" (our own DHCP, no Docker DHCP)
+#   wan_net ->  10.0.0.0/24       simulated "public Internet"
+#
+# Note: Docker bridges do NOT run a DHCP server. Docker assigns static IPs via
+# its IPAM. Our dnsmasq is the only DHCP server on lan_net.
+
+name: dhcp-nat-demo
+
+services:
+  # ---------------------------------------------------------------------
+  # Router: one "foot" in each network. Acts as DHCP server and NAT gateway.
+  # ---------------------------------------------------------------------
+  router-nat-dhcp:
+    build:
+      context: ./router
+    hostname: router
+    # NET_ADMIN for iptables, NET_RAW for the raw sockets used by DHCP.
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    # /proc/sys is read-only inside a container, so Docker applies this
+    # sysctl when it creates the network namespace. Enables IPv4 forwarding.
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      lan_net:
+        ipv4_address: 192.168.100.1
+      wan_net:
+        ipv4_address: 10.0.0.2
+
+  # ---------------------------------------------------------------------
+  # Client: only on the LAN. Docker gives it an IP via IPAM; the demo drops
+  # that address and requests a new one over DHCP to show a real DORA.
+  # ---------------------------------------------------------------------
+  dhcp-client:
+    build:
+      context: ./dhcp-client
+    hostname: dhcp-client
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    networks:
+      lan_net: {}
+    depends_on:
+      - router-nat-dhcp
+
+  # ---------------------------------------------------------------------
+  # "Public" server: only on the WAN. Returns the source IP it actually sees.
+  # ---------------------------------------------------------------------
+  wan-server:
+    build:
+      context: ./wan-server
+    hostname: wan-server
+    networks:
+      wan_net:
+        ipv4_address: 10.0.0.10
+
+networks:
+  lan_net:
+    driver: bridge
+    ipam:
+      config:
+        # Gateway .254 keeps .1 free for our own DHCP router.
+        - subnet: 192.168.100.0/24
+          gateway: 192.168.100.254
+  wan_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24
+          gateway: 10.0.0.1
