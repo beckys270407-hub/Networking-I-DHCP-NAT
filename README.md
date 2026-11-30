@@ -39,9 +39,15 @@ dhcp-nat-demo/
 ├── wan-server/               # Python HTTP server returning the source IP
 │   ├── Dockerfile
 │   └── server.py
-└── scripts/
-    ├── demo_dhcp.sh
-    └── demo_nat.sh
+├── scripts/
+│   ├── demo_dhcp.sh
+│   ├── demo_nat.sh
+│   └── ready.sh
+├── powershell/
+│   └── commands.md       # copy-paste command sheet for the live demo
+└── simulation/
+    ├── simulation.cpp
+    └── README.md
 ```
 
 **Network topology:**
