@@ -162,7 +162,7 @@ docker compose down --rmi all # also remove the built images
 | Symptom | Likely cause | Check |
 |---|---|---|
 | No DORA appears | Client still has its Docker IPAM address | `docker compose exec dhcp-client ip addr flush dev eth0` |
-| `curl` fails | Missing default route | `docker compose exec dhcp-client ip route` |
+| `curl` times out / ping loses 100% | Client still has Docker's IPAM gateway `192.168.100.254` instead of the DHCP gateway `.1` | `docker compose exec dhcp-client ip route` — must show `default via 192.168.100.1`; run `bash scripts/demo_dhcp.sh` or `docker compose exec dhcp-client sh -c 'ip addr flush dev eth0; udhcpc -i eth0 -n -q'` |
 | `curl` fails | IP forwarding disabled | `docker compose exec router-nat-dhcp cat /proc/sys/net/ipv4/ip_forward` (must be `1`) |
 | WAN sees `192.168.100.x` | MASQUERADE rule missing | `docker compose exec router-nat-dhcp iptables -t nat -L POSTROUTING -n -v` |
 | `bash: $'\r': command not found` | Script has CRLF endings | Clone with `.gitattributes` or run `dos2unix scripts/*.sh` |

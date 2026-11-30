@@ -7,11 +7,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Make sure the containers exist, even if a previous session ran `down`.
+docker compose up -d >/dev/null
+
 separator() { printf '\n===== %s =====\n' "$1"; }
 
-separator "0) Ensure a private IP and a default route (via DHCP)"
-if ! docker compose exec -T dhcp-client sh -c 'ip route | grep -q "^default"'; then
-    echo "No default route found: requesting an IP over DHCP first..."
+separator "0) Ensure the private IP and gateway came from DHCP"
+# A default route alone is not enough: after a container is recreated, Docker
+# gives the client 192.168.100.2 with gateway .254, which cannot reach wan_net.
+if ! docker compose exec -T dhcp-client sh -c \
+        'ip route | grep -q "default via 192.168.100.1"'; then
+    echo "Gateway is not the DHCP router (.1): requesting an IP over DHCP first..."
     docker compose exec -T dhcp-client sh -c \
         'ip addr flush dev eth0 2>/dev/null || true; udhcpc -i eth0 -n -q -t 5 -T 2'
 fi

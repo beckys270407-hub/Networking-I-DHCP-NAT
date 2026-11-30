@@ -7,6 +7,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Make sure the containers exist, even if a previous session ran `down`.
+docker compose up -d >/dev/null
+
 separator() { printf '\n===== %s =====\n' "$1"; }
 
 separator "0) Running containers"
