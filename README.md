@@ -17,6 +17,8 @@ Everything runs inside Docker Desktop — no extra VMs or software on the host.
 
 > You do not need dnsmasq, iptables, or Python installed on the host: everything runs inside the images.
 
+> **Why `ready.sh` is mandatory after every fresh start:** `docker compose down` + `up -d` recreates the containers. Docker then gives `dhcp-client` the IPAM address `192.168.100.2` with gateway `192.168.100.254`, and the restarted router has a new MAC address (stale ARP entry). `ready.sh` flushes both, waits for dnsmasq and the WAN server, requests a fresh DHCP lease, and verifies the gateway is `192.168.100.1`. Without it, `curl` will hang and NAT counters stay at zero.
+
 ---
 
 ## 1. Project structure
@@ -61,6 +63,7 @@ docker compose config      # 1) validate YAML syntax
 docker compose build       # 2) build the three images
 docker compose up -d       # 3) create networks and containers
 docker compose ps          # 4) confirm all three are "Up"
+bash scripts/ready.sh      # 5) ALWAYS do this after a fresh start / restart
 ```
 
 Quick check that the router already has NAT:
