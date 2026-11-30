@@ -19,7 +19,7 @@ if ! docker compose exec -T dhcp-client sh -c \
         'ip route | grep -q "default via 192.168.100.1"'; then
     echo "Gateway is not the DHCP router (.1): requesting an IP over DHCP first..."
     docker compose exec -T dhcp-client sh -c \
-        'ip addr flush dev eth0 2>/dev/null || true; udhcpc -i eth0 -n -q -t 5 -T 2'
+        'ip addr flush dev eth0 2>/dev/null || true; ip neigh flush dev eth0 2>/dev/null || true; udhcpc -i eth0 -n -q -t 5 -T 2'
 fi
 docker compose exec -T dhcp-client sh -c 'ip -4 -o addr show dev eth0; echo; ip route'
 

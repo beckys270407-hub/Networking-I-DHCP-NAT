@@ -28,6 +28,7 @@ docker compose exec -T dhcp-client sh -c '
   sleep 2
   echo "--> Dropping the Docker IP and starting DHCP DISCOVER..."
   ip addr flush dev eth0
+  ip neigh flush dev eth0 2>/dev/null || true
   udhcpc -i eth0 -n -q -t 5 -T 2 >/tmp/udhcpc.log 2>&1 || true
   sleep 1
   kill -INT "$TDPID" 2>/dev/null || true
